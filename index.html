@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Gestisci le tue spese in modo kawaii!">
+    <title>🍵 My Kawaii Expenses 2025 🍵</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fef9e7 0%, #e8f5e9 50%, #fce4ec 100%);
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        /* Fixed Header with Kakeibo and Current Month */
+        .fixed-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(135deg, #7cb342 0%, #558b2f 100%);
+            color: white;
+            padding: 15px 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .fixed-header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .kakeibo-section {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .kakeibo-question {
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 8px;
+            opacity: 0.95;
+        }
+
+        .kakeibo-note {
+            width: 100%;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #558b2f;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.9em;
+            resize: none;
+            transition: all 0.3s ease;
+        }
+
+        .kakeibo-note:focus {
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+        }
+
+        .current-month-display {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px 25px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            min-width: 200px;
+        }
+
+        .current-month-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .current-month-amount {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            color: #558b2f;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(85, 139, 47, 0.2);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #7cb342;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeIn 1s ease;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            background: white;
+            color: #7cb342;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(255, 182, 193, 0.2);
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 182, 193, 0.3);
+            background: #fff5f8;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .content {
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #ffe4e1;
+        }
+
+        .month-title {
+            color: #ff9a9e;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .total-amount {
+            background: linear-gradient(135deg, #ffeef8 0%, #fff5f8 100%);
+            padding: 12px 20px;
+            border-radius: 18px;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #ff6b9d;
+        }
+
+        .add-expense-btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 154, 158, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .add-expense-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 154, 158, 0.4);
+        }
+
+        .expenses-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .expenses-table thead th {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            color: white;
+            padding: 14px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .expenses-table thead th:first-child {
+            border-radius: 12px 0 0 12px;
+        }
+
+        .expenses-table thead th:last-child {
+            border-radius: 0 12px 12px 0;
+        }
+
+        .expenses-table tbody tr {
+            background: #fafafa;
+            transition: all 0.3s ease;
+        }
+
+        .expenses-table tbody tr:hover {
+            background: #fff5f8;
+            transform: scale(1.01);
+            box-shadow: 0 4px 15px rgba(255, 182, 193, 0.2);
+        }
+
+        .expenses-table tbody td {
+            padding: 14px;
+            border: none;
+        }
+
+        .expenses-table tbody tr td:first-child {
+            border-radius: 12px 0 0 12px;
+        }
+
+        .expenses-table tbody tr td:last-child {
+            border-radius: 0 12px 12px 0;
+        }
+
+        .delete-btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #ef5350 0%, #e53935 100%);
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.85em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(239, 83, 80, 0.4);
+        }
+
+        .edit-btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #64b5f6 0%, #42a5f5 100%);
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.85em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 6px;
+        }
+
+        .edit-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(66, 165, 245, 0.4);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 25px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+            animation: scaleIn 0.3s ease;
+        }
+
+        .modal-header {
+            color: #ff9a9e;
+            font-size: 1.6em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #7cb342;
+            font-weight: 600;
+            margin-bottom: 7px;
+            font-size: 0.9em;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px 15px;
+            border: 2px solid #ffe4e1;
+            border-radius: 12px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #ff9a9e;
+            box-shadow: 0 0 0 3px rgba(255, 154, 158, 0.1);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 11px;
+            border: none;
+            border-radius: 18px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .save-btn {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            color: white;
+        }
+
+        .cancel-btn {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .save-btn:hover,
+        .cancel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ffeef8 0%, #fff5f8 100%);
+            color: #ff6b9d;
+        }
+
+        /* Dashboard Stats Cards - Grid Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #fff5f8 0%, #ffeef8 100%);
+            padding: 22px;
+            border-radius: 18px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 2px solid #ffe4e1;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(255, 182, 193, 0.3);
+            border-color: #ffb6c1;
+        }
+
+        .stat-card .label {
+            color: #7cb342;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            color: #ff6b9d;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        /* Dashboard Sections - Side by Side with Scrolling */
+        .dashboard-sections {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .dashboard-section {
+            background: linear-gradient(135deg, #ffffff 0%, #fef9e7 100%);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 2px solid #ffe4e1;
+        }
+
+        .section-header {
+            color: #7cb342;
+            margin: 0 0 15px 0;
+            font-size: 1.2em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #ffe4e1;
+        }
+
+        /* Scrollable List */
+        .spending-list {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Custom Scrollbar */
+        .spending-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .spending-list::-webkit-scrollbar-track {
+            background: #fef9e7;
+            border-radius: 10px;
+        }
+
+        .spending-list::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            border-radius: 10px;
+        }
+
+        .spending-list::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #ff6b9d 0%, #ff9a9e 100%);
+        }
+
+        .spending-item {
+            background: white;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            border-left: 4px solid #ff9a9e;
+        }
+
+        .spending-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(255, 154, 158, 0.2);
+            border-left-color: #ff6b9d;
+        }
+
+        .spending-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .spending-item-name {
+            font-weight: 700;
+            color: #558b2f;
+            font-size: 0.95em;
+        }
+
+        .spending-item-amount {
+            font-weight: 700;
+            color: #ff6b9d;
+            font-size: 1em;
+        }
+
+        .spending-item-bar-container {
+            width: 100%;
+            height: 8px;
+            background: #fef9e7;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .spending-item-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9a9e 0%, #fad0c4 100%);
+            border-radius: 10px;
+            transition: width 0.6s ease;
+        }
+
+        .spending-item-percentage {
+            font-size: 0.75em;
+            color: #7cb342;
+            font-weight: 600;
+        }
+
+        .actions-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #64b5f6 0%, #42a5f5 100%);
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(66, 165, 245, 0.4);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .no-expenses {
+            text-align: center;
+            padding: 50px 20px;
+            color: #7cb342;
+            font-size: 1.1em;
+        }
+
+        .emoji {
+            font-size: 2.5em;
+            margin-bottom: 12px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 10px 18px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #7cb342 0%, #558b2f 100%);
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(124, 179, 66, 0.4);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dashboard-sections {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .fixed-header-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .current-month-display {
+                min-width: 100%;
+            }
+
+            .tabs {
+                gap: 6px;
+            }
+
+            .tab {
+                padding: 8px 14px;
+                font-size: 0.85em;
+            }
+
+            .content {
+                padding: 20px;
+                border-radius: 20px;
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .stat-card .value {
+                font-size: 1.5em;
+            }
+
+            .dashboard-sections {
+                grid-template-columns: 1fr;
+            }
+
+            .spending-list {
+                max-height: 350px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 12px;
+            }
+
+            .month-header {
+                flex-direction: column;
+                gap: 12px;
+                align-items: flex-start;
+            }
+
+            .spending-item-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fixed Header with Kakeibo and Current Month -->
+    <div class="fixed-header">
+        <div class="fixed-header-content">
+            <div class="kakeibo-section">
+                <div class="kakeibo-question">🍵 How can I improve?</div>
+                <textarea
+                    class="kakeibo-note"
+                    id="kakeiboNote"
+                    rows="2"
+                    placeholder="Scrivi qui le tue riflessioni e obiettivi..."
+                    onchange="saveKakeiboNote()"
+                ></textarea>
+            </div>
+            <div class="current-month-display">
+                <div class="current-month-label">Speso questo mese</div>
+                <div class="current-month-amount" id="currentMonthTotal">€ 0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>🍵 My Kawaii Expenses 2025 🍵</h1>
+            <p class="subtitle">Gestisci le tue spese in modo carino! 🌿</p>
+        </header>
+
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-view="dashboard">📊 Dashboard</button>
+            <button class="tab" data-view="jan">🌸 Gennaio</button>
+            <button class="tab" data-view="feb">💝 Febbraio</button>
+            <button class="tab" data-view="mar">🌷 Marzo</button>
+            <button class="tab" data-view="apr">🌺 Aprile</button>
+            <button class="tab" data-view="may">🌻 Maggio</button>
+            <button class="tab" data-view="jun">☀️ Giugno</button>
+            <button class="tab" data-view="jul">🌈 Luglio</button>
+            <button class="tab" data-view="aug">🍉 Agosto</button>
+            <button class="tab" data-view="sep">🍂 Settembre</button>
+            <button class="tab" data-view="oct">🎃 Ottobre</button>
+            <button class="tab" data-view="nov">🍁 Novembre</button>
+            <button class="tab" data-view="dec">❄️ Dicembre</button>
+        </div>
+
+        <div class="content" id="content"></div>
+    </div>
+
+    <div class="modal" id="expenseModal">
+        <div class="modal-content">
+            <h2 class="modal-header" id="modalTitle">🍵 Nuova Spesa</h2>
+            <form id="expenseForm">
+                <div class="form-group">
+                    <label>Nome Spesa</label>
+                    <input type="text" id="expenseName" required>
+                </div>
+                <div class="form-group">
+                    <label>Data (Giorno)</label>
+                    <input type="number" id="expenseDate" min="1" max="31" required>
+                </div>
+                <div class="form-group">
+                    <label>Importo (€)</label>
+                    <input type="number" id="expenseAmount" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>Categoria Principale</label>
+                    <select id="expensePrimary" required onchange="updateSubcategoryOptions()">
+                        <option value="">Seleziona...</option>
+                        <option value="Housing">🏠 Housing</option>
+                        <option value="Health">💊 Health</option>
+                        <option value="Groceries">🛒 Groceries</option>
+                        <option value="Transport">🚗 Transport</option>
+                        <option value="Out">🍕 Out</option>
+                        <option value="Travel">✈️ Travel</option>
+                        <option value="Clothing">👗 Clothing</option>
+                        <option value="Leisure">🎮 Leisure</option>
+                        <option value="Gifts">🎁 Gifts</option>
+                        <option value="Fees">💳 Fees</option>
+                        <option value="OtherExpenses">📦 Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sotto-Categoria</label>
+                    <select id="expenseSecondary">
+                        <option value="">Seleziona prima la categoria principale...</option>
+                    </select>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="save-btn">💾 Salva</button>
+                    <button type="button" class="cancel-btn" onclick="closeModal()">❌ Annulla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Categorie e sottocategorie strutturate
+        const categorySubcategories = {
+            'Housing': ['Rent', 'SpeseCondo', 'Internet', 'Furniture', 'Insurances', 'Cleaning', 'TV', 'Electricity', 'Phone'],
+            'Health': ['Dottori', 'Medicine', 'Sport', 'Palestra'],
+            'Groceries': ['Migros', 'Coop', 'OtherGrocerie'],
+            'Transport': ['Treno', 'Benzina', 'AltroMacchina'],
+            'Out': ['Restaurants', 'Bar', 'Asporto&Domicilio', 'Cinema', 'AltreEsperienze'],
+            'Travel': ['Travel', 'Concerts'],
+            'Clothing': ['Robe', 'Accessori', 'Scarpe', 'Makeup', 'Skincare', 'Hair'],
+            'Leisure': ['Tech', 'Books', 'Leisure', 'Learning', 'Games', 'OtherLeisure'],
+            'Gifts': ['Gifts'],
+            'Fees': ['Brokers', 'Banks', 'Consulting', 'OtherFees'],
+            'OtherExpenses': ['Pepe', 'OtherExpenses']
+        };
+
+        // Dati delle spese
+        let expenses = {};
+        let currentMonth = 'jan';
+        let editingExpense = null;
+        let originalWorkbookData = null;
+
+        const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        const monthNames = {
+            jan: 'Gennaio',
+            feb: 'Febbraio',
+            mar: 'Marzo',
+            apr: 'Aprile',
+            may: 'Maggio',
+            jun: 'Giugno',
+            jul: 'Luglio',
+            aug: 'Agosto',
+            sep: 'Settembre',
+            oct: 'Ottobre',
+            nov: 'Novembre',
+            dec: 'Dicembre'
+        };
+
+        // Inizializzazione
+        function init() {
+            loadFromLocalStorage();
+            setupEventListeners();
+            updateCurrentMonthDisplay();
+            renderView('dashboard');
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    e.target.classList.add('active');
+                    const view = e.target.dataset.view;
+                    renderView(view);
+                });
+            });
+
+            document.getElementById('expenseForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveExpense();
+            });
+        }
+
+        // Aggiorna sottocategorie quando cambia la categoria primaria
+        function updateSubcategoryOptions() {
+            const primaryCategory = document.getElementById('expensePrimary').value;
+            const secondarySelect = document.getElementById('expenseSecondary');
+
+            secondarySelect.innerHTML = '<option value="">Seleziona...</option>';
+
+            if (primaryCategory && categorySubcategories[primaryCategory]) {
+                categorySubcategories[primaryCategory].forEach(subcat => {
+                    const option = document.createElement('option');
+                    option.value = subcat;
+                    option.textContent = subcat;
+                    secondarySelect.appendChild(option);
+                });
+                secondarySelect.disabled = false;
+            } else {
+                secondarySelect.disabled = true;
+            }
+        }
+
+        // Aggiorna il display del mese corrente
+        function updateCurrentMonthDisplay() {
+            const now = new Date();
+            const currentMonthIndex = now.getMonth();
+            const currentMonthKey = months[currentMonthIndex];
+            const total = calculateMonthTotal(currentMonthKey);
+
+            document.getElementById('currentMonthTotal').textContent = `€ ${total.toFixed(2)}`;
+        }
+
+        // Salva nota Kakeibo
+        function saveKakeiboNote() {
+            const note = document.getElementById('kakeiboNote').value;
+            localStorage.setItem('kakeiboNote', note);
+        }
+
+        // Carica nota Kakeibo
+        function loadKakeiboNote() {
+            const note = localStorage.getItem('kakeiboNote') || '';
+            document.getElementById('kakeiboNote').value = note;
+        }
+
+        // Render delle viste
+        function renderView(view) {
+            const content = document.getElementById('content');
+
+            if (view === 'dashboard') {
+                content.innerHTML = renderDashboard();
+                setupDashboardActions();
+            } else {
+                currentMonth = view;
+                content.innerHTML = renderMonth(view);
+            }
+        }
+
+        // Render Dashboard
+        function renderDashboard() {
+            const totalYear = calculateYearTotal();
+            const monthlyTotals = calculateMonthlyTotals();
+            const categoryTotals = calculateCategoryTotals();
+            const subcategoryTotals = calculateSubcategoryTotals();
+
+            // Calcola il massimo per le barre percentuali
+            const maxMonthly = Math.max(...Object.values(monthlyTotals), 1);
+            const maxCategory = Math.max(...Object.values(categoryTotals), 1);
+            const maxSubcategory = Math.max(...Object.values(subcategoryTotals).filter(v => v > 0), 1);
+
+            return `
+                <div class="actions-bar">
+                    <label for="importExcelFile" class="file-label">📂 Carica Excel</label>
+                    <input type="file" id="importExcelFile" accept=".xlsx,.xls" onchange="importExcel(event)" style="display: none;">
+                    <button class="action-btn" onclick="downloadExcel()">📥 Scarica Excel Aggiornato</button>
+                    <button class="action-btn" onclick="exportJSON()">💾 Esporta JSON</button>
+                    <button class="action-btn" onclick="clearAllData()">🗑️ Cancella Tutto</button>
+                </div>
+
+                <div class="dashboard">
+                    <div class="stat-card">
+                        <div class="label">Totale Anno 2025</div>
+                        <div class="value">€ ${totalYear.toFixed(2)}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Media Mensile</div>
+                        <div class="value">€ ${(totalYear / 12).toFixed(2)}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Mese più Costoso</div>
+                        <div class="value">${getMostExpensiveMonth(monthlyTotals)}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Totale Spese</div>
+                        <div class="value">${getTotalExpensesCount()}</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-sections">
+                    <!-- Spese per Mese -->
+                    <div class="dashboard-section">
+                        <h3 class="section-header">📅 Spese per Mese</h3>
+                        <div class="spending-list">
+                            ${months.map(month => {
+                                const amount = monthlyTotals[month] || 0;
+                                const percentage = ((amount / maxMonthly) * 100).toFixed(1);
+                                return `
+                                    <div class="spending-item">
+                                        <div class="spending-item-header">
+                                            <div class="spending-item-name">${monthNames[month]}</div>
+                                            <div class="spending-item-amount">€ ${amount.toFixed(2)}</div>
+                                        </div>
+                                        <div class="spending-item-bar-container">
+                                            <div class="spending-item-bar" style="width: ${percentage}%"></div>
+                                        </div>
+                                        <div class="spending-item-percentage">${percentage}%</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Spese per Categoria -->
+                    <div class="dashboard-section">
+                        <h3 class="section-header">🏷️ Spese per Categoria</h3>
+                        <div class="spending-list">
+                            ${Object.entries(categoryTotals)
+                                .sort((a, b) => b[1] - a[1])
+                                .map(([cat, amount]) => {
+                                const percentage = ((amount / maxCategory) * 100).toFixed(1);
+                                return `
+                                    <div class="spending-item">
+                                        <div class="spending-item-header">
+                                            <div class="spending-item-name">${getCategoryEmoji(cat)} ${cat}</div>
+                                            <div class="spending-item-amount">€ ${amount.toFixed(2)}</div>
+                                        </div>
+                                        <div class="spending-item-bar-container">
+                                            <div class="spending-item-bar" style="width: ${percentage}%"></div>
+                                        </div>
+                                        <div class="spending-item-percentage">${percentage}%</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Spese per Sotto-Categoria -->
+                    <div class="dashboard-section">
+                        <h3 class="section-header">🔖 Sotto-Categorie</h3>
+                        <div class="spending-list">
+                            ${Object.entries(subcategoryTotals)
+                                .filter(([subcat, amount]) => subcat && subcat.trim() !== '' && amount > 0)
+                                .sort((a, b) => b[1] - a[1])
+                                .map(([subcat, amount]) => {
+                                const percentage = ((amount / maxSubcategory) * 100).toFixed(1);
+                                return `
+                                    <div class="spending-item">
+                                        <div class="spending-item-header">
+                                            <div class="spending-item-name">📌 ${subcat}</div>
+                                            <div class="spending-item-amount">€ ${amount.toFixed(2)}</div>
+                                        </div>
+                                        <div class="spending-item-bar-container">
+                                            <div class="spending-item-bar" style="width: ${percentage}%"></div>
+                                        </div>
+                                        <div class="spending-item-percentage">${percentage}%</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render Mese
+        function renderMonth(month) {
+            const monthExpenses = expenses[month] || [];
+            const total = monthExpenses.reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
+
+            return `
+                <div class="month-header">
+                    <h2 class="month-title">${monthNames[month]} 2025</h2>
+                    <div class="total-amount">Totale: € ${total.toFixed(2)}</div>
+                </div>
+
+                <button class="add-expense-btn" onclick="openAddExpenseModal('${month}')">
+                    ➕ Aggiungi Spesa
+                </button>
+
+                ${monthExpenses.length === 0 ? `
+                    <div class="no-expenses">
+                        <div class="emoji">🍃</div>
+                        <p>Nessuna spesa registrata per questo mese!</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">Clicca sul pulsante sopra per aggiungerne una 🍵</p>
+                    </div>
+                ` : `
+                    <table class="expenses-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Nome</th>
+                                <th>Categoria</th>
+                                <th>Sotto-Categoria</th>
+                                <th>Importo</th>
+                                <th>Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${monthExpenses.map((exp, index) => `
+                                <tr>
+                                    <td>${exp.date}/${getMonthNumber(month)}/2025</td>
+                                    <td><strong>${exp.name}</strong></td>
+                                    <td><span class="category-badge">${getCategoryEmoji(exp.primary)} ${exp.primary}</span></td>
+                                    <td>${exp.secondary || '-'}</td>
+                                    <td><strong>€ ${parseFloat(exp.amount).toFixed(2)}</strong></td>
+                                    <td>
+                                        <button class="edit-btn" onclick="editExpense('${month}', ${index})">✏️ Modifica</button>
+                                        <button class="delete-btn" onclick="deleteExpense('${month}', ${index})">🗑️ Elimina</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `}
+            `;
+        }
+
+        // Apri modal per aggiungere spesa
+        function openAddExpenseModal(month) {
+            currentMonth = month;
+            editingExpense = null;
+            document.getElementById('modalTitle').textContent = '🍵 Nuova Spesa';
+            document.getElementById('expenseForm').reset();
+            document.getElementById('expenseSecondary').innerHTML = '<option value="">Seleziona prima la categoria principale...</option>';
+            document.getElementById('expenseSecondary').disabled = true;
+            document.getElementById('expenseModal').classList.add('active');
+        }
+
+        // Modifica spesa
+        function editExpense(month, index) {
+            currentMonth = month;
+            editingExpense = index;
+            const expense = expenses[month][index];
+
+            document.getElementById('modalTitle').textContent = '🌿 Modifica Spesa';
+            document.getElementById('expenseName').value = expense.name;
+            document.getElementById('expenseDate').value = expense.date;
+            document.getElementById('expenseAmount').value = expense.amount;
+            document.getElementById('expensePrimary').value = expense.primary;
+
+            // Aggiorna le sottocategorie e poi seleziona quella corretta
+            updateSubcategoryOptions();
+            document.getElementById('expenseSecondary').value = expense.secondary || '';
+
+            document.getElementById('expenseModal').classList.add('active');
+        }
+
+        // Chiudi modal
+        function closeModal() {
+            document.getElementById('expenseModal').classList.remove('active');
+            editingExpense = null;
+        }
+
+        // Salva spesa
+        function saveExpense() {
+            const name = document.getElementById('expenseName').value;
+            const date = document.getElementById('expenseDate').value;
+            const amount = document.getElementById('expenseAmount').value;
+            const primary = document.getElementById('expensePrimary').value;
+            const secondary = document.getElementById('expenseSecondary').value;
+
+            const expense = {
+                name,
+                date: parseInt(date),
+                amount: parseFloat(amount),
+                primary,
+                secondary
+            };
+
+            if (!expenses[currentMonth]) {
+                expenses[currentMonth] = [];
+            }
+
+            if (editingExpense !== null) {
+                expenses[currentMonth][editingExpense] = expense;
+            } else {
+                expenses[currentMonth].push(expense);
+            }
+
+            // Ordina per data
+            expenses[currentMonth].sort((a, b) => a.date - b.date);
+
+            saveToLocalStorage();
+            updateCurrentMonthDisplay();
+            closeModal();
+            renderView(currentMonth);
+        }
+
+        // Elimina spesa
+        function deleteExpense(month, index) {
+            if (confirm('Sei sicuro di voler eliminare questa spesa? 🥺')) {
+                expenses[month].splice(index, 1);
+                saveToLocalStorage();
+                updateCurrentMonthDisplay();
+                renderView(month);
+            }
+        }
+
+        // Calcoli
+        function calculateYearTotal() {
+            let total = 0;
+            months.forEach(month => {
+                if (expenses[month]) {
+                    total += expenses[month].reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
+                }
+            });
+            return total;
+        }
+
+        function calculateMonthlyTotals() {
+            const totals = {};
+            months.forEach(month => {
+                totals[month] = expenses[month]
+                    ? expenses[month].reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0)
+                    : 0;
+            });
+            return totals;
+        }
+
+        function calculateCategoryTotals() {
+            const totals = {};
+            months.forEach(month => {
+                if (expenses[month]) {
+                    expenses[month].forEach(exp => {
+                        if (!totals[exp.primary]) {
+                            totals[exp.primary] = 0;
+                        }
+                        totals[exp.primary] += parseFloat(exp.amount || 0);
+                    });
+                }
+            });
+            return totals;
+        }
+
+        function calculateSubcategoryTotals() {
+            const totals = {};
+            months.forEach(month => {
+                if (expenses[month]) {
+                    expenses[month].forEach(exp => {
+                        const subcat = exp.secondary || '';
+                        if (subcat && subcat.trim() !== '') {
+                            if (!totals[subcat]) {
+                                totals[subcat] = 0;
+                            }
+                            totals[subcat] += parseFloat(exp.amount || 0);
+                        }
+                    });
+                }
+            });
+            return totals;
+        }
+
+        function getMostExpensiveMonth(monthlyTotals) {
+            let maxMonth = 'jan';
+            let maxAmount = 0;
+
+            Object.entries(monthlyTotals).forEach(([month, amount]) => {
+                if (amount > maxAmount) {
+                    maxAmount = amount;
+                    maxMonth = month;
+                }
+            });
+
+            return monthNames[maxMonth];
+        }
+
+        function getTotalExpensesCount() {
+            let count = 0;
+            months.forEach(month => {
+                if (expenses[month]) {
+                    count += expenses[month].length;
+                }
+            });
+            return count;
+        }
+
+        // Utility
+        function getMonthNumber(month) {
+            return (months.indexOf(month) + 1).toString().padStart(2, '0');
+        }
+
+        function getCategoryEmoji(category) {
+            const emojis = {
+                'Housing': '🏠',
+                'Health': '💊',
+                'Groceries': '🛒',
+                'Transport': '🚗',
+                'Out': '🍕',
+                'Travel': '✈️',
+                'Clothing': '👗',
+                'Leisure': '🎮',
+                'Gifts': '🎁',
+                'Fees': '💳',
+                'OtherExpenses': '📦'
+            };
+            return emojis[category] || '📌';
+        }
+
+        // LocalStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('kawaiiExpenses2025', JSON.stringify(expenses));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('kawaiiExpenses2025');
+            if (saved) {
+                expenses = JSON.parse(saved);
+            } else {
+                loadInitialData();
+            }
+
+            const savedWorkbook = localStorage.getItem('originalExcelWorkbook');
+            if (savedWorkbook) {
+                originalWorkbookData = savedWorkbook;
+            }
+
+            loadKakeiboNote();
+        }
+
+        function loadInitialData() {
+            expenses = {};
+        }
+
+        // Import/Export
+        function setupDashboardActions() {
+            // Setup già fatto nel HTML
+        }
+
+        function exportJSON() {
+            const dataStr = JSON.stringify(expenses, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'my-expenses-2025.json';
+            link.click();
+        }
+
+        function importExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+
+                    // Salva il workbook originale
+                    let binary = '';
+                    const chunkSize = 0x8000;
+                    for (let i = 0; i < data.length; i += chunkSize) {
+                        binary += String.fromCharCode.apply(null, data.subarray(i, i + chunkSize));
+                    }
+                    const base64 = btoa(binary);
+
+                    try {
+                        originalWorkbookData = base64;
+                        localStorage.setItem('originalExcelWorkbook', base64);
+                    } catch (quotaError) {
+                        console.error('LocalStorage pieno:', quotaError);
+                        alert('⚠️ Attenzione: Il file Excel è troppo grande per essere salvato nel browser!\n\nPotrai comunque gestire le spese, ma NON potrai preservare le formule quando scarichi.\n\nSoluzione:\n1. Usa un file Excel più piccolo (rimuovi immagini/grafici pesanti)\n2. Oppure scarica manualmente l\'Excel dopo ogni modifica');
+                        originalWorkbookData = null;
+                    }
+
+                    const workbook = XLSX.read(data, { type: 'array', cellFormula: true, cellStyles: true });
+
+                    expenses = {};
+
+                    months.forEach((month, index) => {
+                        const monthName = monthNames[month];
+                        const sheetNameEn = Object.keys(monthNames).find(key => monthNames[key] === monthName);
+                        const sheetNameCap = month.charAt(0).toUpperCase() + month.slice(1);
+
+                        let sheet = workbook.Sheets[sheetNameCap] || workbook.Sheets[month] || workbook.Sheets[monthName];
+
+                        if (!sheet) return;
+
+                        const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+                        const monthExpenses = [];
+
+                        for (let i = 2; i < jsonData.length; i++) {
+                            const row = jsonData[i];
+                            if (!row || !row[0] || row[0].toString().trim() === '') continue;
+
+                            const name = row[0] ? row[0].toString() : '';
+                            const date = row[1] ? parseInt(row[1]) : 1;
+                            const amount = row[4] ? parseFloat(row[4]) : (row[2] ? parseFloat(row[2]) : 0);
+                            const primary = row[5] ? row[5].toString() : 'OtherExpenses';
+                            const secondary = row[6] ? row[6].toString() : '';
+
+                            if (amount > 0 && name) {
+                                monthExpenses.push({
+                                    name: name,
+                                    date: date,
+                                    amount: amount,
+                                    primary: primary,
+                                    secondary: secondary,
+                                    rowIndex: i
+                                });
+                            }
+                        }
+
+                        if (monthExpenses.length > 0) {
+                            monthExpenses.sort((a, b) => a.date - b.date);
+                            expenses[month] = monthExpenses;
+                        }
+                    });
+
+                    saveToLocalStorage();
+                    updateCurrentMonthDisplay();
+                    renderView('dashboard');
+                    alert('Excel importato con successo! 🍵✨');
+                } catch (error) {
+                    console.error(error);
+                    alert('Errore nell\'importazione dell\'Excel 😢\n' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function downloadExcel() {
+            try {
+                let wb;
+                const savedWorkbook = originalWorkbookData || localStorage.getItem('originalExcelWorkbook');
+
+                if (savedWorkbook) {
+                    const binaryString = atob(savedWorkbook);
+                    const bytes = new Uint8Array(binaryString.length);
+                    for (let i = 0; i < binaryString.length; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    wb = XLSX.read(bytes, { type: 'array', cellFormula: true, cellStyles: true, bookVBA: true });
+
+                    months.forEach((month) => {
+                        const monthExpenses = expenses[month] || [];
+                        const monthNameCap = month.charAt(0).toUpperCase() + month.slice(1);
+
+                        let sheet = wb.Sheets[monthNameCap];
+                        if (!sheet) return;
+
+                        const range = XLSX.utils.decode_range(sheet['!ref']);
+
+                        for (let R = 2; R <= range.e.r; R++) {
+                            for (let C = 0; C <= 9; C++) {
+                                const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
+                                delete sheet[cellAddress];
+                            }
+                        }
+
+                        monthExpenses.forEach((exp, index) => {
+                            const rowIndex = 2 + index;
+
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 0 })] = { t: 's', v: exp.name };
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 1 })] = { t: 'n', v: exp.date };
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 2 })] = { t: 'n', v: exp.amount };
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 3 })] = { t: 's', v: '' };
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 4 })] = { t: 'n', v: exp.amount };
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 5 })] = { t: 's', v: exp.primary };
+                            sheet[XLSX.utils.encode_cell({ r: rowIndex, c: 6 })] = { t: 's', v: exp.secondary || '' };
+                        });
+
+                        const newRange = XLSX.utils.decode_range(sheet['!ref']);
+                        newRange.e.r = Math.max(newRange.e.r, 2 + monthExpenses.length - 1);
+                        sheet['!ref'] = XLSX.utils.encode_range(newRange);
+                    });
+
+                } else {
+                    alert('⚠️ Attenzione: Non ho trovato l\'Excel originale!\nScaricherò un nuovo Excel, ma senza le formule originali.\nPer preservare le formule, ricarica l\'Excel originale prima di scaricare.');
+
+                    wb = XLSX.utils.book_new();
+
+                    months.forEach((month) => {
+                        const monthExpenses = expenses[month] || [];
+                        const monthNameCap = month.charAt(0).toUpperCase() + month.slice(1);
+
+                        const wsData = [
+                            ['Expense name', 'Date', 'Amount', 'Curr', 'EU', 'Primary', 'Secondary', 'Sum', 'EURCHF', 'USDCHF'],
+                            ['', '', '', '', '', '', '', '', '0.93', '0.8084116']
+                        ];
+
+                        monthExpenses.forEach(exp => {
+                            wsData.push([
+                                exp.name,
+                                exp.date,
+                                exp.amount,
+                                '',
+                                exp.amount,
+                                exp.primary,
+                                exp.secondary || '',
+                                '',
+                                '',
+                                ''
+                            ]);
+                        });
+
+                        const ws = XLSX.utils.aoa_to_sheet(wsData);
+                        XLSX.utils.book_append_sheet(wb, ws, monthNameCap);
+                    });
+                }
+
+                XLSX.writeFile(wb, '2025 - MY Expenses.xlsx');
+                alert('Excel scaricato con successo! 🍵💾');
+            } catch (error) {
+                console.error(error);
+                alert('Errore nel download dell\'Excel 😢\n' + error.message);
+            }
+        }
+
+        function calculateMonthTotal(month) {
+            const monthExpenses = expenses[month] || [];
+            return monthExpenses.reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
+        }
+
+        function clearAllData() {
+            if (confirm('Sei SICURO di voler cancellare TUTTI i dati? 😱\nQuesta azione non può essere annullata!')) {
+                if (confirm('Ultima conferma! Vuoi davvero cancellare tutto? 🥺')) {
+                    expenses = {};
+                    saveToLocalStorage();
+                    updateCurrentMonthDisplay();
+                    renderView('dashboard');
+                    alert('Tutti i dati sono stati cancellati! 🍃');
+                }
+            }
+        }
+
+        // Inizializzazione
+        init();
+    </script>
+</body>
+</html>

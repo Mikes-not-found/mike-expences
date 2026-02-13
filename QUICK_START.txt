@@ -1,0 +1,49 @@
+🍵 MY KAWAII EXPENSES 2026 - QUICK START 🍵
+(Modern App-Like Edition!)
+
+🚀 COME INIZIARE (3 passi):
+
+1. Apri "index.html" nel browser (doppio click)
+
+2. Clicca "📂 Carica Excel" e seleziona il tuo file "2026 - MY Expenses.xlsx"
+
+3. Inizia ad aggiungere/modificare le tue spese!
+
+
+✨ NUOVE FUNZIONALITÀ 2.0:
+
+✅ Header fisso con:
+   - Domanda Kakeibo "How can I improve?"
+   - Nota editabile per riflessioni
+   - Totale mese corrente sempre visibile
+
+✅ Dashboard moderna con liste e barre di progresso:
+   - Spese per Mese (con progress bar)
+   - Spese per Categoria Primaria (con progress bar)
+   - Spese per Sotto-Categoria (con progress bar)
+
+✅ Sottocategorie strutturate:
+   - Menu a tendina basato sulla categoria primaria
+   - Oltre 40 sottocategorie predefinite
+
+✅ Design app-like responsive 🌿
+✅ Animazioni fluide e moderne 💚
+
+
+💾 SALVARE:
+
+- Le modifiche vengono salvate AUTOMATICAMENTE nel browser
+- Per creare un backup: clicca "📥 Scarica Excel Aggiornato"
+- L'Excel scaricato ha TUTTE le formule e formattazione originale!
+
+
+⚠️ IMPORTANTE:
+
+- Carica sempre l'Excel all'inizio di ogni sessione
+- Scarica un backup almeno 1 volta a settimana
+- Non cancellare i dati del browser o perdi tutto!
+
+
+🍃 Buon divertimento con il tema matcha! 🍵
+
+Per istruzioni complete, leggi README.md
